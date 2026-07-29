@@ -49,7 +49,6 @@ const server = app.listen(PORT, () => {
   const address = server.address();
   const actualPort = typeof address === 'string' ? address : address?.port;
 
-  console.log("Harusya Error")
   logger.info(
     { event: 'SERVER_START', port: actualPort },
     `Server berjalan di http://localhost:${actualPort}`,
