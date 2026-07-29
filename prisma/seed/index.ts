@@ -1,69 +1,95 @@
 import 'dotenv/config';
 import { PrismaClient } from '../../src/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { genSaltSync, hashSync } from 'bcrypt';
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
+const salt = genSaltSync(10)
 
 async function main() {
   console.log('🌱 Mulai melakukan seeding data...');
 
-  // Seed Example 1
-  const example1 = await prisma.example.upsert({
-    where: { name: 'Laptop Asus ROG' },
+  const User = await prisma.users.upsert({
+    where: { email: 'admin@wms.com,' },
     update: {},
     create: {
-      name: 'Laptop Asus ROG',
-      description: 'Laptop gaming performa tinggi',
-      isActive: true,
-      items: {
-        create: [
-          { productName: 'Laptop ROG Strix G16', quantity: 5, price: 18000000 },
-          { productName: 'Mouse ROG Gladius', quantity: 10, price: 850000 },
-          { productName: 'Keyboard ROG Falchion', quantity: 8, price: 1200000 },
-        ],
-      },
-    },
-    include: { items: true },
-  });
+      name: 'Admin',
+      email: 'admin@wms.com',
+      password: hashSync('admin123', salt),
+      role: 'ADMIN'
+    }
+  })
 
-  // Seed Example 2
-  const example2 = await prisma.example.upsert({
-    where: { name: 'Printer Epson L3210' },
+  const Elektronik = await prisma.categories.upsert({
+    where: { name: 'Elektronik' },
     update: {},
     create: {
-      name: 'Printer Epson L3210',
-      description: 'Printer multifungsi untuk kantor',
-      isActive: true,
-      items: {
-        create: [
-          { productName: 'Printer Epson L3210', quantity: 3, price: 3500000 },
-          { productName: 'Tinta Botol 664', quantity: 20, price: 75000 },
-        ],
-      },
-    },
-    include: { items: true },
-  });
+      name: 'Elektronik',
+      description: 'Kategori elektronik'
+    }
+  })
 
-  // Seed Example 3
-  const example3 = await prisma.example.upsert({
-    where: { name: 'Monitor Samsung 24 inch' },
+  const Furniture = await prisma.categories.upsert({
+    where: { name: 'Furniture' },
     update: {},
     create: {
-      name: 'Monitor Samsung 24 inch',
-      description: 'Monitor LED full HD',
-      isActive: false,
-      items: {
-        create: [
-          { productName: 'Samsung Odyssey G3 24"', quantity: 7, price: 2800000 },
-        ],
-      },
-    },
-    include: { items: true },
-  });
+      name: 'Furniture',
+      description: 'Kategori Furniture'
+    }
+  })
 
+  const ATK = await prisma.categories.upsert({
+    where: { name: 'ATK' },
+    update: {},
+    create: {
+      name: 'ATK',
+      description: 'Kategori ATK'
+    }
+  })
+
+  const RakA1 = await prisma.locations.upsert({
+    where: { name: 'Rak A1' },
+    update: {},
+    create: {
+      name: 'Rak A1',
+      code: 'RK-A1', 
+    }
+  })
+
+  const RakA2 = await prisma.locations.upsert({
+    where: { name: 'Rak A2' },
+    update: {},
+    create: {
+      name: 'Rak A2',
+      code: 'RK-A2', 
+    }
+  })
+
+  const GudangB1 = await prisma.locations.upsert({
+    where: { name: 'Gudang B1' },
+    update: {},
+    create: {
+      name: 'Gudang B1',
+      code: 'GDG-A1', 
+    }
+  })
+
+  const product1 = await prisma.products.upsert({
+    where: {sku: 'PRD-0001'},
+    update: {},
+    create: {
+      name: 'Laptop',
+      sku: 'PRD-0001',
+      description: 'Laptop',
+      stock: 10,
+      minimumStock: 5,
+      categoryId: Elektronik.id,
+      locationId: RakA1.id
+    }
+  })
   console.log('✅ Seeding selesai! Data yang dibuat:');
-  console.log({ example1, example2, example3 });
+  console.log({ User });
 }
 
 main()
