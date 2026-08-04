@@ -104,10 +104,7 @@ export const getMe = catchAsync(async (req: AuthRequest, res) => {
     throw new AppError('User tidak ditemukan', 404);
   }
 
-  logger.info(
-    { event: 'USER_GET_ME', userId },
-    `User ${userId} mengambil data diri`,
-  );
+  logger.info({ event: 'USER_GET_ME', userId }, `User ${userId} mengambil data diri`);
 
   res.json({ success: true, message: 'Data user berhasil diambil', data: user });
 });
