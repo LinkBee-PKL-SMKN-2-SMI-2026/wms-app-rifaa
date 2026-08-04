@@ -1,7 +1,8 @@
 import { Router } from 'express';
+import auth from './auth.route';
 
 const router = Router();
 
-// Route Task 2+ akan ditambahkan di sini
+router.use('/auth', auth);
 
 export default router;
