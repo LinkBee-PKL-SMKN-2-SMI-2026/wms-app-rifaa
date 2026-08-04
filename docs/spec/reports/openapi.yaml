@@ -1,0 +1,213 @@
+openapi: 3.1.0
+info:
+  title: Reports API
+  version: 1.0.0
+  description: Reporting module — warehouse summary and low-stock products
+servers:
+  - url: http://localhost:3000/api
+    description: Local development
+
+security:
+  - BearerAuth: []
+
+paths:
+  /reports/summary:
+    get:
+      summary: Get warehouse summary
+      description: Retrieve aggregate counts and daily inbound/outbound totals
+      tags:
+        - Reports
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Date filter in YYYY-MM-DD format (default today)
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Summary retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ApiResponse"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/SummaryResponse"
+        "400":
+          description: Invalid date format (use YYYY-MM-DD)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /reports/low-stock:
+    get:
+      summary: Get low-stock products
+      description: Retrieve paginated products whose stock is below a threshold
+      tags:
+        - Reports
+      parameters:
+        - name: threshold
+          in: query
+          required: false
+          description: Stock threshold (default 10)
+          schema:
+            type: integer
+            minimum: 1
+            default: 10
+        - name: page
+          in: query
+          required: false
+          description: Page number (default 1)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Items per page (default 10, max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        "200":
+          description: Low-stock products retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiPaginatedResponse"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          description: Response payload
+      required:
+        - success
+        - message
+
+    ApiPaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/LowStockProduct"
+        pagination:
+          $ref: "#/components/schemas/PaginationMeta"
+      required:
+        - success
+        - message
+        - data
+        - pagination
+
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+          description: Field-level validation errors
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - success
+        - message
+
+    SummaryResponse:
+      type: object
+      properties:
+        totalProducts:
+          type: integer
+        totalCategories:
+          type: integer
+        totalLocations:
+          type: integer
+        totalStockInboundToday:
+          type: integer
+          description: Sum of inbound quantity for the selected date
+        totalStockOutboundToday:
+          type: integer
+          description: Sum of outbound quantity for the selected date
+        totalUsers:
+          type: integer
+      required:
+        - totalProducts
+        - totalCategories
+        - totalLocations
+        - totalStockInboundToday
+        - totalStockOutboundToday
+        - totalUsers
+
+    LowStockProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sku:
+          type: string
+        stock:
+          type: integer
+        minimumStock:
+          type: integer
+        categoryName:
+          type: string
+        locationName:
+          type: string
+      required:
+        - id
+        - name
+        - sku
+        - stock
+        - minimumStock
+        - categoryName
+        - locationName

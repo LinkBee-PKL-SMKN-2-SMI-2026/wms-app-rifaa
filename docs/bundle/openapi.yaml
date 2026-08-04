@@ -1,0 +1,2378 @@
+openapi: 3.1.0
+info:
+  title: Auth API
+  version: 1.0.0
+  description: Authentication module — user registration, login, and profile retrieval
+servers:
+  - url: http://localhost:3000/api
+    description: Local development
+tags:
+  - name: Auth
+    x-displayName: Auth
+  - name: Categories
+    x-displayName: Categories
+  - name: Locations
+    x-displayName: Locations
+  - name: Products
+    x-displayName: Products
+  - name: Reports
+    x-displayName: Reports
+  - name: Activity Logs
+    x-displayName: Activity Logs
+  - name: Stock Movements
+    x-displayName: Stock Movements
+  - name: Dashboard
+    x-displayName: Dashboard
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      description: Create a user account. Default role is STAFF.
+      tags:
+        - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Auth_API_RegisterRequest'
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Auth_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Auth_API_AuthResult'
+        '409':
+          description: Email is already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auth_API_ErrorResponse'
+  /auth/login:
+    post:
+      summary: Login
+      description: Authenticate with email and password to get access and refresh tokens
+      tags:
+        - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Auth_API_LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Auth_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Auth_API_AuthResult'
+        '401':
+          description: Invalid email or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auth_API_ErrorResponse'
+  /auth/me:
+    get:
+      summary: Get current user profile
+      description: Retrieve the authenticated user's own profile
+      tags:
+        - Auth
+      responses:
+        '200':
+          description: User profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Auth_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Auth_API_User'
+        '401':
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auth_API_ErrorResponse'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auth_API_ErrorResponse'
+      security:
+        - Auth_API_BearerAuth: []
+  /categories:
+    get:
+      summary: Get all categories
+      description: Retrieve paginated categories with search and sort
+      tags:
+        - Categories
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Page number (default 1)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Items per page (default 10, max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: search
+          in: query
+          required: false
+          description: Search by name (case-insensitive)
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          description: Sort by name
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+      responses:
+        '200':
+          description: Categories retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categories_API_ApiPaginatedResponse'
+      security:
+        - Categories_API_BearerAuth: []
+    post:
+      summary: Create a new category
+      description: Requires ADMIN role
+      tags:
+        - Categories
+      security:
+        - Categories_API_BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Categories_API_CreateCategoryRequest'
+      responses:
+        '201':
+          description: Category created successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Categories_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Categories_API_Category'
+        '403':
+          description: Requires ADMIN role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categories_API_ErrorResponse'
+        '409':
+          description: Category name already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categories_API_ErrorResponse'
+  /categories/{id}:
+    get:
+      summary: Get category by ID
+      tags:
+        - Categories
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Category ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Category retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Categories_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Categories_API_CategoryDetail'
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categories_API_ErrorResponse'
+      security:
+        - Categories_API_BearerAuth: []
+    put:
+      summary: Update a category
+      description: Requires ADMIN role
+      tags:
+        - Categories
+      security:
+        - Categories_API_BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Category ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Categories_API_UpdateCategoryRequest'
+      responses:
+        '200':
+          description: Category updated successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Categories_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Categories_API_Category'
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categories_API_ErrorResponse'
+        '409':
+          description: Name conflicts with another category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categories_API_ErrorResponse'
+    delete:
+      summary: Delete a category
+      description: Requires ADMIN role. Fails if the category is still used by products.
+      tags:
+        - Categories
+      security:
+        - Categories_API_BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Category ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Category deleted successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Categories_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Categories_API_Category'
+        '400':
+          description: Category is still in use by products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categories_API_ErrorResponse'
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Categories_API_ErrorResponse'
+  /locations:
+    get:
+      summary: Get all locations
+      description: Retrieve paginated locations with search and sort
+      tags:
+        - Locations
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Page number (default 1)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Items per page (default 10, max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: search
+          in: query
+          required: false
+          description: Search by name or code (case-insensitive)
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          description: Sort by name
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+      responses:
+        '200':
+          description: Locations retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Locations_API_ApiPaginatedResponse'
+      security:
+        - Locations_API_BearerAuth: []
+    post:
+      summary: Create a new location
+      description: Requires ADMIN role
+      tags:
+        - Locations
+      security:
+        - Locations_API_BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Locations_API_CreateLocationRequest'
+      responses:
+        '201':
+          description: Location created successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Locations_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Locations_API_Location'
+        '403':
+          description: Requires ADMIN role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Locations_API_ErrorResponse'
+        '409':
+          description: Location name or code already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Locations_API_ErrorResponse'
+  /locations/{id}:
+    get:
+      summary: Get location by ID
+      tags:
+        - Locations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Location ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Location retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Locations_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Locations_API_LocationDetail'
+        '404':
+          description: Location not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Locations_API_ErrorResponse'
+      security:
+        - Locations_API_BearerAuth: []
+    put:
+      summary: Update a location
+      description: Requires ADMIN role
+      tags:
+        - Locations
+      security:
+        - Locations_API_BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Location ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Locations_API_UpdateLocationRequest'
+      responses:
+        '200':
+          description: Location updated successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Locations_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Locations_API_Location'
+        '404':
+          description: Location not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Locations_API_ErrorResponse'
+        '409':
+          description: Name or code conflicts with another location
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Locations_API_ErrorResponse'
+    delete:
+      summary: Delete a location
+      description: Requires ADMIN role. Fails if the location is still used by products.
+      tags:
+        - Locations
+      security:
+        - Locations_API_BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Location ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Location deleted successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Locations_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Locations_API_Location'
+        '400':
+          description: Location is still in use by products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Locations_API_ErrorResponse'
+        '404':
+          description: Location not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Locations_API_ErrorResponse'
+  /products:
+    get:
+      summary: Get all products
+      description: >-
+        Retrieve paginated products with search, sort, and category/location
+        filters
+      tags:
+        - Products
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Page number (default 1)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Items per page (default 10, max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: search
+          in: query
+          required: false
+          description: Search by name or SKU (case-insensitive)
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          description: Sort by name
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - name: categoryId
+          in: query
+          required: false
+          description: Filter by category ID (UUID)
+          schema:
+            type: string
+            format: uuid
+        - name: locationId
+          in: query
+          required: false
+          description: Filter by location ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Products retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Products_API_ApiPaginatedResponse'
+      security:
+        - Products_API_BearerAuth: []
+    post:
+      summary: Create a new product
+      description: Requires ADMIN role
+      tags:
+        - Products
+      security:
+        - Products_API_BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Products_API_CreateProductRequest'
+      responses:
+        '201':
+          description: Product created successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Products_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Products_API_Product'
+        '400':
+          description: Category or location not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Products_API_ErrorResponse'
+        '403':
+          description: Requires ADMIN role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Products_API_ErrorResponse'
+        '409':
+          description: Product SKU already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Products_API_ErrorResponse'
+  /products/{id}:
+    get:
+      summary: Get product by ID
+      tags:
+        - Products
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Product ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Product retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Products_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Products_API_ProductDetail'
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Products_API_ErrorResponse'
+      security:
+        - Products_API_BearerAuth: []
+    put:
+      summary: Update a product
+      description: Requires ADMIN role
+      tags:
+        - Products
+      security:
+        - Products_API_BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Product ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Products_API_UpdateProductRequest'
+      responses:
+        '200':
+          description: Product updated successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Products_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Products_API_Product'
+        '400':
+          description: Category or location not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Products_API_ErrorResponse'
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Products_API_ErrorResponse'
+        '409':
+          description: SKU conflicts with another product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Products_API_ErrorResponse'
+    delete:
+      summary: Delete a product
+      description: Requires ADMIN role. Fails if the product has stock movement history.
+      tags:
+        - Products
+      security:
+        - Products_API_BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Product ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Product deleted successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Products_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Products_API_Product'
+        '400':
+          description: Product has stock movement history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Products_API_ErrorResponse'
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Products_API_ErrorResponse'
+  /products/{id}/stock:
+    get:
+      summary: Get product stock info
+      description: Retrieve current stock level with computed status (safe, low, out)
+      tags:
+        - Products
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Product ID (UUID)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Stock info retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Products_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Products_API_ProductStockInfo'
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Products_API_ErrorResponse'
+      security:
+        - Products_API_BearerAuth: []
+  /reports/summary:
+    get:
+      summary: Get warehouse summary
+      description: Retrieve aggregate counts and daily inbound/outbound totals
+      tags:
+        - Reports
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Date filter in YYYY-MM-DD format (default today)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Summary retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Reports_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Reports_API_SummaryResponse'
+        '400':
+          description: Invalid date format (use YYYY-MM-DD)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reports_API_ErrorResponse'
+      security:
+        - Reports_API_BearerAuth: []
+  /reports/low-stock:
+    get:
+      summary: Get low-stock products
+      description: Retrieve paginated products whose stock is below a threshold
+      tags:
+        - Reports
+      parameters:
+        - name: threshold
+          in: query
+          required: false
+          description: Stock threshold (default 10)
+          schema:
+            type: integer
+            minimum: 1
+            default: 10
+        - name: page
+          in: query
+          required: false
+          description: Page number (default 1)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Items per page (default 10, max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Low-stock products retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reports_API_ApiPaginatedResponse'
+      security:
+        - Reports_API_BearerAuth: []
+  /activity-logs:
+    get:
+      summary: Get activity logs
+      description: Retrieve paginated activity logs with optional filters
+      tags:
+        - Activity Logs
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Page number (default 1)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Items per page (default 10, max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: userId
+          in: query
+          required: false
+          description: Filter by user ID (UUID)
+          schema:
+            type: string
+            format: uuid
+        - name: action
+          in: query
+          required: false
+          description: Filter by action type
+          schema:
+            type: string
+            enum:
+              - CREATE
+              - UPDATE
+              - DELETE
+              - LOGIN
+              - LOGOUT
+        - name: entity
+          in: query
+          required: false
+          description: Filter by entity name (e.g. Products, Categories)
+          schema:
+            type: string
+        - name: startDate
+          in: query
+          required: false
+          description: Filter logs from this timestamp (inclusive)
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          required: false
+          description: Filter logs up to this timestamp (inclusive)
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Activity logs retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity_Logs_API_ApiPaginatedResponse'
+        '400':
+          description: Invalid date format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity_Logs_API_ErrorResponse'
+      security:
+        - Activity_Logs_API_BearerAuth: []
+  /movements/inbound:
+    post:
+      summary: Record inbound stock
+      description: Increase product stock and record an INBOUND movement
+      tags:
+        - Stock Movements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Stock_Movements_API_CreateMovementRequest'
+      responses:
+        '201':
+          description: Inbound movement recorded successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Stock_Movements_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: >-
+                          #/components/schemas/Stock_Movements_API_MovementResult
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stock_Movements_API_ErrorResponse'
+      security:
+        - Stock_Movements_API_BearerAuth: []
+  /movements/outbound:
+    post:
+      summary: Record outbound stock
+      description: Decrease product stock and record an OUTBOUND movement
+      tags:
+        - Stock Movements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Stock_Movements_API_CreateMovementRequest'
+      responses:
+        '201':
+          description: Outbound movement recorded successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Stock_Movements_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: >-
+                          #/components/schemas/Stock_Movements_API_MovementResult
+        '400':
+          description: Insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stock_Movements_API_ErrorResponse'
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stock_Movements_API_ErrorResponse'
+      security:
+        - Stock_Movements_API_BearerAuth: []
+  /movements/history:
+    get:
+      summary: Get movement history
+      description: Retrieve paginated stock movements with optional filters
+      tags:
+        - Stock Movements
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Page number (default 1)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Items per page (default 10, max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: productId
+          in: query
+          required: false
+          description: Filter by product ID (UUID)
+          schema:
+            type: string
+            format: uuid
+        - name: type
+          in: query
+          required: false
+          description: Filter by movement type
+          schema:
+            type: string
+            enum:
+              - INBOUND
+              - OUTBOUND
+        - name: startDate
+          in: query
+          required: false
+          description: Filter movements from this timestamp (inclusive)
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          required: false
+          description: Filter movements up to this timestamp (inclusive)
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Movement history retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stock_Movements_API_ApiPaginatedResponse'
+        '400':
+          description: Invalid date format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stock_Movements_API_ErrorResponse'
+      security:
+        - Stock_Movements_API_BearerAuth: []
+  /dashboard/stats:
+    get:
+      summary: Get dashboard statistics
+      description: Retrieve aggregated warehouse statistics for a period
+      tags:
+        - Dashboard
+      parameters:
+        - name: period
+          in: query
+          required: false
+          description: Aggregation period
+          schema:
+            type: string
+            enum:
+              - today
+              - week
+              - month
+            default: week
+      responses:
+        '200':
+          description: Dashboard statistics retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Dashboard_API_ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: >-
+                          #/components/schemas/Dashboard_API_DashboardStatsResponse
+      security:
+        - Dashboard_API_BearerAuth: []
+  /dashboard/recent-movements:
+    get:
+      summary: Get recent movements
+      description: Retrieve the latest stock movements
+      tags:
+        - Dashboard
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Page number (default 1)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Items per page (default 10, max 50)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        '200':
+          description: Recent movements retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard_API_ApiPaginatedResponse'
+      security:
+        - Dashboard_API_BearerAuth: []
+components:
+  securitySchemes:
+    Auth_API_BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token returned by register or login
+    Categories_API_BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    Locations_API_BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    Products_API_BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    Reports_API_BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    Activity_Logs_API_BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    Stock_Movements_API_BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    Dashboard_API_BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Auth_API_ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          description: Response payload
+      required:
+        - success
+        - message
+    Auth_API_ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+          description: Field-level validation errors
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - success
+        - message
+    Auth_API_User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: User ID
+        name:
+          type: string
+          description: Full name
+        email:
+          type: string
+          format: email
+          description: Email address
+        role:
+          type: string
+          enum:
+            - ADMIN
+            - STAFF
+        isActive:
+          type: boolean
+          description: Account active status
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - role
+        - isActive
+        - createdAt
+    Auth_API_RegisterRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          minLength: 3
+          description: Full name (min 3 characters)
+        email:
+          type: string
+          format: email
+          description: Email address
+        password:
+          type: string
+          format: password
+          minLength: 6
+          description: Password (min 6 characters)
+    Auth_API_LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: Email address
+        password:
+          type: string
+          format: password
+          description: Password
+    Auth_API_AuthResult:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/Auth_API_User'
+        accessToken:
+          type: string
+          description: JWT access token
+        refreshToken:
+          type: string
+          description: JWT refresh token
+      required:
+        - user
+        - accessToken
+        - refreshToken
+    Categories_API_ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          description: Response payload
+      required:
+        - success
+        - message
+    Categories_API_ApiPaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Categories_API_Category'
+        pagination:
+          $ref: '#/components/schemas/Categories_API_PaginationMeta'
+      required:
+        - success
+        - message
+        - data
+        - pagination
+    Categories_API_PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+    Categories_API_ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+          description: Field-level validation errors
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - success
+        - message
+    Categories_API_Category:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - isActive
+        - createdAt
+        - updatedAt
+    Categories_API_CategoryDetail:
+      allOf:
+        - $ref: '#/components/schemas/Categories_API_Category'
+        - type: object
+          properties:
+            _count:
+              type: object
+              properties:
+                products:
+                  type: integer
+                  description: Number of products in this category
+              required:
+                - products
+          required:
+            - _count
+    Categories_API_CreateCategoryRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 3
+          description: Category name (min 3 characters)
+        description:
+          type: string
+          description: Category description
+    Categories_API_UpdateCategoryRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 3
+          description: Category name (min 3 characters)
+        description:
+          type: string
+          description: Category description
+        isActive:
+          type: boolean
+          description: Category active status
+    Locations_API_ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          description: Response payload
+      required:
+        - success
+        - message
+    Locations_API_ApiPaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Locations_API_Location'
+        pagination:
+          $ref: '#/components/schemas/Locations_API_PaginationMeta'
+      required:
+        - success
+        - message
+        - data
+        - pagination
+    Locations_API_PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+    Locations_API_ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+          description: Field-level validation errors
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - success
+        - message
+    Locations_API_Location:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+          description: Location code (max 10 characters)
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - code
+        - isActive
+        - createdAt
+        - updatedAt
+    Locations_API_LocationDetail:
+      allOf:
+        - $ref: '#/components/schemas/Locations_API_Location'
+        - type: object
+          properties:
+            _count:
+              type: object
+              properties:
+                products:
+                  type: integer
+                  description: Number of products stored in this location
+              required:
+                - products
+          required:
+            - _count
+    Locations_API_CreateLocationRequest:
+      type: object
+      required:
+        - name
+        - code
+      properties:
+        name:
+          type: string
+          minLength: 3
+          description: Location name (min 3 characters)
+        code:
+          type: string
+          maxLength: 10
+          description: Location code (max 10 characters)
+    Locations_API_UpdateLocationRequest:
+      type: object
+      required:
+        - name
+        - code
+      properties:
+        name:
+          type: string
+          minLength: 3
+          description: Location name (min 3 characters)
+        code:
+          type: string
+          maxLength: 10
+          description: Location code (max 10 characters)
+        isActive:
+          type: boolean
+          description: Location active status
+    Products_API_ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          description: Response payload
+      required:
+        - success
+        - message
+    Products_API_ApiPaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Products_API_Product'
+        pagination:
+          $ref: '#/components/schemas/Products_API_PaginationMeta'
+      required:
+        - success
+        - message
+        - data
+        - pagination
+    Products_API_PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+    Products_API_ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+          description: Field-level validation errors
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - success
+        - message
+    Products_API_Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sku:
+          type: string
+        description:
+          type: string
+          nullable: true
+        stock:
+          type: integer
+          description: Current stock quantity
+        minimumStock:
+          type: integer
+          description: Minimum stock threshold
+        isActive:
+          type: boolean
+        categoryId:
+          type: string
+          format: uuid
+        locationId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - sku
+        - stock
+        - minimumStock
+        - isActive
+        - categoryId
+        - locationId
+        - createdAt
+        - updatedAt
+    Products_API_ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/Products_API_Product'
+        - type: object
+          properties:
+            category:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+              required:
+                - id
+                - name
+            location:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                code:
+                  type: string
+              required:
+                - id
+                - name
+                - code
+          required:
+            - category
+            - location
+    Products_API_ProductStockInfo:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sku:
+          type: string
+        currentStock:
+          type: integer
+        minimumStock:
+          type: integer
+        status:
+          type: string
+          enum:
+            - safe
+            - low
+            - out
+      required:
+        - productId
+        - name
+        - sku
+        - currentStock
+        - minimumStock
+        - status
+    Products_API_CreateProductRequest:
+      type: object
+      required:
+        - name
+        - sku
+        - categoryId
+        - locationId
+      properties:
+        name:
+          type: string
+          minLength: 3
+          description: Product name (min 3 characters)
+        sku:
+          type: string
+          minLength: 1
+          description: Stock keeping unit
+        description:
+          type: string
+          description: Product description
+        stock:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Initial stock quantity (default 0)
+        minimumStock:
+          type: integer
+          minimum: 0
+          default: 10
+          description: Minimum stock threshold (default 10)
+        categoryId:
+          type: string
+          format: uuid
+          description: Related category ID
+        locationId:
+          type: string
+          format: uuid
+          description: Related location ID
+    Products_API_UpdateProductRequest:
+      type: object
+      required:
+        - name
+        - sku
+        - minimumStock
+        - categoryId
+        - locationId
+      properties:
+        name:
+          type: string
+          minLength: 3
+          description: Product name (min 3 characters)
+        sku:
+          type: string
+          minLength: 1
+          description: Stock keeping unit
+        description:
+          type: string
+          description: Product description
+        minimumStock:
+          type: integer
+          minimum: 0
+          description: Minimum stock threshold
+        isActive:
+          type: boolean
+          description: Product active status
+        categoryId:
+          type: string
+          format: uuid
+          description: Related category ID
+        locationId:
+          type: string
+          format: uuid
+          description: Related location ID
+    Reports_API_ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          description: Response payload
+      required:
+        - success
+        - message
+    Reports_API_ApiPaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reports_API_LowStockProduct'
+        pagination:
+          $ref: '#/components/schemas/Reports_API_PaginationMeta'
+      required:
+        - success
+        - message
+        - data
+        - pagination
+    Reports_API_PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+    Reports_API_ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+          description: Field-level validation errors
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - success
+        - message
+    Reports_API_SummaryResponse:
+      type: object
+      properties:
+        totalProducts:
+          type: integer
+        totalCategories:
+          type: integer
+        totalLocations:
+          type: integer
+        totalStockInboundToday:
+          type: integer
+          description: Sum of inbound quantity for the selected date
+        totalStockOutboundToday:
+          type: integer
+          description: Sum of outbound quantity for the selected date
+        totalUsers:
+          type: integer
+      required:
+        - totalProducts
+        - totalCategories
+        - totalLocations
+        - totalStockInboundToday
+        - totalStockOutboundToday
+        - totalUsers
+    Reports_API_LowStockProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sku:
+          type: string
+        stock:
+          type: integer
+        minimumStock:
+          type: integer
+        categoryName:
+          type: string
+        locationName:
+          type: string
+      required:
+        - id
+        - name
+        - sku
+        - stock
+        - minimumStock
+        - categoryName
+        - locationName
+    Activity_Logs_API_ApiPaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Activity_Logs_API_ActivityLog'
+        pagination:
+          $ref: '#/components/schemas/Activity_Logs_API_PaginationMeta'
+      required:
+        - success
+        - message
+        - data
+        - pagination
+    Activity_Logs_API_PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+    Activity_Logs_API_ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+          description: Field-level validation errors
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - success
+        - message
+    Activity_Logs_API_ActivityLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+            - CREATE
+            - UPDATE
+            - DELETE
+            - LOGIN
+            - LOGOUT
+        entity:
+          type: string
+          description: Affected entity name
+        entityId:
+          type: string
+          format: uuid
+          nullable: true
+        detail:
+          type: object
+          nullable: true
+          description: Additional change details
+        userName:
+          type: string
+          description: Name of the user who performed the action
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - action
+        - entity
+        - userName
+        - createdAt
+    Stock_Movements_API_ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          description: Response payload
+      required:
+        - success
+        - message
+    Stock_Movements_API_ApiPaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Stock_Movements_API_MovementWithRelations'
+        pagination:
+          $ref: '#/components/schemas/Stock_Movements_API_PaginationMeta'
+      required:
+        - success
+        - message
+        - data
+        - pagination
+    Stock_Movements_API_PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+    Stock_Movements_API_ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+          description: Field-level validation errors
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - success
+        - message
+    Stock_Movements_API_CreateMovementRequest:
+      type: object
+      required:
+        - productId
+        - quantity
+      properties:
+        productId:
+          type: string
+          format: uuid
+          description: Product to move stock for
+        quantity:
+          type: integer
+          exclusiveMinimum: 0
+          description: Quantity to move (must be > 0)
+        notes:
+          type: string
+          description: Optional notes
+    Stock_Movements_API_Movement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - INBOUND
+            - OUTBOUND
+        quantity:
+          type: integer
+        notes:
+          type: string
+          nullable: true
+        userId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - quantity
+        - userId
+        - productId
+        - createdAt
+    Stock_Movements_API_MovementWithRelations:
+      allOf:
+        - $ref: '#/components/schemas/Stock_Movements_API_Movement'
+        - type: object
+          properties:
+            product:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                sku:
+                  type: string
+              required:
+                - id
+                - name
+                - sku
+            user:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+              required:
+                - id
+                - name
+          required:
+            - product
+            - user
+    Stock_Movements_API_MovementResult:
+      type: object
+      properties:
+        movement:
+          $ref: '#/components/schemas/Stock_Movements_API_Movement'
+        updatedProduct:
+          type: object
+          description: Product after stock update
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            sku:
+              type: string
+            stock:
+              type: integer
+            minimumStock:
+              type: integer
+            categoryId:
+              type: string
+              format: uuid
+            locationId:
+              type: string
+              format: uuid
+            updatedAt:
+              type: string
+              format: date-time
+      required:
+        - movement
+        - updatedProduct
+    Dashboard_API_ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          description: Response payload
+      required:
+        - success
+        - message
+    Dashboard_API_ApiPaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dashboard_API_RecentMovement'
+        pagination:
+          $ref: '#/components/schemas/Dashboard_API_PaginationMeta'
+      required:
+        - success
+        - message
+        - data
+        - pagination
+    Dashboard_API_PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+    Dashboard_API_ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+      required:
+        - success
+        - message
+    Dashboard_API_DashboardStatsResponse:
+      type: object
+      properties:
+        overview:
+          type: object
+          properties:
+            totalProducts:
+              type: integer
+            totalStock:
+              type: integer
+              description: Sum of all product stock
+            lowStockCount:
+              type: integer
+              description: Products with stock below minimumStock
+            outOfStockCount:
+              type: integer
+              description: Products with zero stock
+          required:
+            - totalProducts
+            - totalStock
+            - lowStockCount
+            - outOfStockCount
+        movements:
+          type: object
+          properties:
+            totalInbound:
+              type: integer
+            totalOutbound:
+              type: integer
+            netMovement:
+              type: integer
+              description: totalInbound minus totalOutbound
+          required:
+            - totalInbound
+            - totalOutbound
+            - netMovement
+        topProducts:
+          type: array
+          description: Top 5 products by movement quantity in the period
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              sku:
+                type: string
+              totalMovement:
+                type: integer
+            required:
+              - id
+              - name
+              - sku
+              - totalMovement
+        categoryDistribution:
+          type: array
+          items:
+            type: object
+            properties:
+              categoryName:
+                type: string
+              productCount:
+                type: integer
+              totalStock:
+                type: integer
+            required:
+              - categoryName
+              - productCount
+              - totalStock
+      required:
+        - overview
+        - movements
+        - topProducts
+        - categoryDistribution
+    Dashboard_API_RecentMovement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - INBOUND
+            - OUTBOUND
+        quantity:
+          type: integer
+        notes:
+          type: string
+          nullable: true
+        userId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        product:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            sku:
+              type: string
+          required:
+            - id
+            - name
+            - sku
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+          required:
+            - id
+            - name
+      required:
+        - id
+        - type
+        - quantity
+        - userId
+        - productId
+        - createdAt
+        - product
+        - user
