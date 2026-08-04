@@ -3,6 +3,8 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { catchAsync } from '../utils/catchAsync';
 import { logger } from '../utils/logger';
 import { AppError } from '../utils/AppError';
+import { logActivity } from '../services/activity-log.service';
+import type { AuthRequest } from '../models/auth.model';
 import type {
   CreateLocationRequest,
   GetAllLocationQuery,
@@ -17,6 +19,7 @@ const prisma = new PrismaClient({ adapter });
 
 export const createLocation = catchAsync(async (req, res) => {
   const { name, code } = req.body as CreateLocationRequest;
+  const userId = (req as AuthRequest).user?.userId;
 
   const duplicate = await prisma.locations.findFirst({
     where: { OR: [{ name }, { code }] },
@@ -30,6 +33,16 @@ export const createLocation = catchAsync(async (req, res) => {
   });
 
   logger.info({ event: 'LOCATION_CREATED', id: newLocation.id }, `Lokasi ${name} berhasil dibuat`);
+
+  if (userId) {
+    await logActivity({
+      userId,
+      action: 'CREATE',
+      entity: 'Locations',
+      entityId: newLocation.id,
+      detail: { name, code },
+    });
+  }
 
   res.status(201).json({
     success: true,
@@ -102,6 +115,7 @@ export const getLocationById = catchAsync(async (req, res) => {
 export const updateLocation = catchAsync(async (req, res) => {
   const { id } = req.params as unknown as UpdateLocationParams;
   const { name, code, isActive } = req.body as UpdateLocationRequest;
+  const userId = (req as AuthRequest).user?.userId;
 
   const existing = await prisma.locations.findUnique({ where: { id } });
   if (!existing) {
@@ -122,6 +136,16 @@ export const updateLocation = catchAsync(async (req, res) => {
 
   logger.info({ event: 'LOCATION_UPDATED', id }, `Lokasi ${id} berhasil diupdate`);
 
+  if (userId) {
+    await logActivity({
+      userId,
+      action: 'UPDATE',
+      entity: 'Locations',
+      entityId: updatedLocation.id,
+      detail: { changes: { name, code, isActive } },
+    });
+  }
+
   res.status(200).json({
     success: true,
     message: 'Lokasi berhasil diupdate',
@@ -131,6 +155,7 @@ export const updateLocation = catchAsync(async (req, res) => {
 
 export const deleteLocation = catchAsync(async (req, res) => {
   const { id } = req.params as unknown as DeleteLocationParams;
+  const userId = (req as AuthRequest).user?.userId;
 
   const existing = await prisma.locations.findUnique({ where: { id } });
   if (!existing) {
@@ -145,6 +170,15 @@ export const deleteLocation = catchAsync(async (req, res) => {
   const deletedLocation = await prisma.locations.delete({ where: { id } });
 
   logger.info({ event: 'LOCATION_DELETED', id }, `Lokasi ${id} berhasil dihapus`);
+
+  if (userId) {
+    await logActivity({
+      userId,
+      action: 'DELETE',
+      entity: 'Locations',
+      entityId: deletedLocation.id,
+    });
+  }
 
   res.status(200).json({
     success: true,

@@ -5,6 +5,7 @@ import { catchAsync } from '../utils/catchAsync';
 import { logger } from '../utils/logger';
 import { AppError } from '../utils/AppError';
 import { generateAccessToken, generateRefreshToken } from '../utils/jwt';
+import { logActivity } from '../services/activity-log.service';
 import type { AuthRequest, TokenPayload } from '../models/auth.model';
 import type { RegisterRequest, LoginRequest } from '../models/auth.dto';
 
@@ -40,6 +41,8 @@ export const register = catchAsync(async (req, res) => {
     { event: 'USER_REGISTERED', userId: user.id, email: user.email },
     `User ${email} berhasil terdaftar`,
   );
+
+  await logActivity({ userId: user.id, action: 'CREATE', entity: 'Users', entityId: user.id });
 
   res.status(201).json({
     success: true,
@@ -77,6 +80,8 @@ export const login = catchAsync(async (req, res) => {
     { event: 'USER_LOGIN', userId: user.id, email: user.email },
     `User ${email} berhasil login`,
   );
+
+  await logActivity({ userId: user.id, action: 'LOGIN', entity: 'Users' });
 
   res.status(200).json({
     success: true,

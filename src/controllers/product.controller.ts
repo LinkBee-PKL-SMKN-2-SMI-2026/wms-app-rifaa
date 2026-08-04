@@ -3,6 +3,8 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { catchAsync } from '../utils/catchAsync';
 import { logger } from '../utils/logger';
 import { AppError } from '../utils/AppError';
+import { logActivity } from '../services/activity-log.service';
+import type { AuthRequest } from '../models/auth.model';
 import type {
   CreateProductRequest,
   GetAllProductQuery,
@@ -18,6 +20,7 @@ const prisma = new PrismaClient({ adapter });
 export const createProduct = catchAsync(async (req, res) => {
   const { name, sku, description, stock, minimumStock, categoryId, locationId } =
     req.body as CreateProductRequest;
+  const userId = (req as AuthRequest).user?.userId;
 
   const isExist = await prisma.products.findUnique({ where: { sku } });
   if (isExist) {
@@ -41,6 +44,16 @@ export const createProduct = catchAsync(async (req, res) => {
   });
 
   logger.info({ event: 'PRODUCT_CREATED', id: newProduct.id }, `Produk ${name} berhasil dibuat`);
+
+  if (userId) {
+    await logActivity({
+      userId,
+      action: 'CREATE',
+      entity: 'Products',
+      entityId: newProduct.id,
+      detail: { name, sku },
+    });
+  }
 
   res.status(201).json({
     success: true,
@@ -162,6 +175,7 @@ export const updateProduct = catchAsync(async (req, res) => {
   const { id } = req.params as unknown as UpdateProductParams;
   const { name, sku, description, minimumStock, isActive, categoryId, locationId } =
     req.body as UpdateProductRequest;
+  const userId = (req as AuthRequest).user?.userId;
 
   const existing = await prisma.products.findUnique({ where: { id } });
   if (!existing) {
@@ -194,6 +208,16 @@ export const updateProduct = catchAsync(async (req, res) => {
 
   logger.info({ event: 'PRODUCT_UPDATED', id }, `Produk ${id} berhasil diupdate`);
 
+  if (userId) {
+    await logActivity({
+      userId,
+      action: 'UPDATE',
+      entity: 'Products',
+      entityId: updatedProduct.id,
+      detail: { changes: { name, sku, description, minimumStock, isActive } },
+    });
+  }
+
   res.status(200).json({
     success: true,
     message: 'Produk berhasil diupdate',
@@ -203,6 +227,7 @@ export const updateProduct = catchAsync(async (req, res) => {
 
 export const deleteProduct = catchAsync(async (req, res) => {
   const { id } = req.params as unknown as DeleteProductParams;
+  const userId = (req as AuthRequest).user?.userId;
 
   const existing = await prisma.products.findUnique({ where: { id } });
   if (!existing) {
@@ -217,6 +242,15 @@ export const deleteProduct = catchAsync(async (req, res) => {
   const deletedProduct = await prisma.products.delete({ where: { id } });
 
   logger.info({ event: 'PRODUCT_DELETED', id }, `Produk ${id} berhasil dihapus`);
+
+  if (userId) {
+    await logActivity({
+      userId,
+      action: 'DELETE',
+      entity: 'Products',
+      entityId: deletedProduct.id,
+    });
+  }
 
   res.status(200).json({
     success: true,

@@ -3,6 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { catchAsync } from '../utils/catchAsync';
 import { logger } from '../utils/logger';
 import { AppError } from '../utils/AppError';
+import { logActivity } from '../services/activity-log.service';
 import type { AuthRequest } from '../models/auth.model';
 import type {
   CreateInboundRequest,
@@ -45,6 +46,14 @@ export const createInbound = catchAsync(async (req, res) => {
     { event: 'INBOUND_CREATED', id: result.movement.id, productId, quantity, userId },
     `Barang masuk ${quantity} untuk produk ${product.name} berhasil dicatat`,
   );
+
+  await logActivity({
+    userId,
+    action: 'CREATE',
+    entity: 'Stock_Movements',
+    entityId: result.movement.id,
+    detail: { type: 'INBOUND', productId, quantity },
+  });
 
   res.status(201).json({
     success: true,
@@ -89,6 +98,14 @@ export const createOutbound = catchAsync(async (req, res) => {
     { event: 'OUTBOUND_CREATED', id: result.movement.id, productId, quantity, userId },
     `Barang keluar ${quantity} untuk produk ${product.name} berhasil dicatat`,
   );
+
+  await logActivity({
+    userId,
+    action: 'CREATE',
+    entity: 'Stock_Movements',
+    entityId: result.movement.id,
+    detail: { type: 'OUTBOUND', productId, quantity },
+  });
 
   res.status(201).json({
     success: true,

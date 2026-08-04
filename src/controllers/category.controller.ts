@@ -3,6 +3,8 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { catchAsync } from '../utils/catchAsync';
 import { logger } from '../utils/logger';
 import { AppError } from '../utils/AppError';
+import { logActivity } from '../services/activity-log.service';
+import type { AuthRequest } from '../models/auth.model';
 import type {
   CreateCategoryRequest,
   GetAllCategoryQuery,
@@ -17,6 +19,7 @@ const prisma = new PrismaClient({ adapter });
 
 export const createCategory = catchAsync(async (req, res) => {
   const { name, description } = req.body as CreateCategoryRequest;
+  const userId = (req as AuthRequest).user?.userId;
 
   const isExist = await prisma.categories.findUnique({ where: { name } });
   if (isExist) {
@@ -31,6 +34,16 @@ export const createCategory = catchAsync(async (req, res) => {
     { event: 'CATEGORY_CREATED', id: newCategory.id },
     `Kategori ${name} berhasil dibuat`,
   );
+
+  if (userId) {
+    await logActivity({
+      userId,
+      action: 'CREATE',
+      entity: 'Categories',
+      entityId: newCategory.id,
+      detail: { name },
+    });
+  }
 
   res.status(201).json({
     success: true,
@@ -100,6 +113,7 @@ export const getCategoryById = catchAsync(async (req, res) => {
 export const updateCategory = catchAsync(async (req, res) => {
   const { id } = req.params as unknown as UpdateCategoryParams;
   const { name, description, isActive } = req.body as UpdateCategoryRequest;
+  const userId = (req as AuthRequest).user?.userId;
 
   const existing = await prisma.categories.findUnique({ where: { id } });
   if (!existing) {
@@ -120,6 +134,16 @@ export const updateCategory = catchAsync(async (req, res) => {
 
   logger.info({ event: 'CATEGORY_UPDATED', id }, `Kategori ${id} berhasil diupdate`);
 
+  if (userId) {
+    await logActivity({
+      userId,
+      action: 'UPDATE',
+      entity: 'Categories',
+      entityId: updatedCategory.id,
+      detail: { changes: { name, description, isActive } },
+    });
+  }
+
   res.status(200).json({
     success: true,
     message: 'Kategori berhasil diupdate',
@@ -129,6 +153,7 @@ export const updateCategory = catchAsync(async (req, res) => {
 
 export const deleteCategory = catchAsync(async (req, res) => {
   const { id } = req.params as unknown as DeleteCategoryParams;
+  const userId = (req as AuthRequest).user?.userId;
 
   const existing = await prisma.categories.findUnique({ where: { id } });
   if (!existing) {
@@ -143,6 +168,15 @@ export const deleteCategory = catchAsync(async (req, res) => {
   const deletedCategory = await prisma.categories.delete({ where: { id } });
 
   logger.info({ event: 'CATEGORY_DELETED', id }, `Kategori ${id} berhasil dihapus`);
+
+  if (userId) {
+    await logActivity({
+      userId,
+      action: 'DELETE',
+      entity: 'Categories',
+      entityId: deletedCategory.id,
+    });
+  }
 
   res.status(200).json({
     success: true,
