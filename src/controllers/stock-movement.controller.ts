@@ -98,14 +98,10 @@ export const createOutbound = catchAsync(async (req, res) => {
 });
 
 export const getMovementHistory = catchAsync(async (req, res) => {
-  const {
-    page = 1,
-    limit = 10,
-    productId,
-    type,
-    startDate,
-    endDate,
-  } = req.query as unknown as GetMovementHistoryQuery;
+  const query = req.query as unknown as GetMovementHistoryQuery;
+  const page = Number(query.page) || 1;
+  const limit = Number(query.limit) || 10;
+  const { productId, type, startDate, endDate } = query;
 
   const where: Record<string, unknown> = {};
 

@@ -40,12 +40,10 @@ export const createCategory = catchAsync(async (req, res) => {
 });
 
 export const getAllCategories = catchAsync(async (req, res) => {
-  const {
-    page = 1,
-    limit = 10,
-    search,
-    sort = 'asc',
-  } = req.query as unknown as GetAllCategoryQuery;
+  const query = req.query as unknown as GetAllCategoryQuery;
+  const page = Number(query.page) || 1;
+  const limit = Number(query.limit) || 10;
+  const { search, sort = 'asc' } = query;
 
   const where: Record<string, unknown> = {};
 

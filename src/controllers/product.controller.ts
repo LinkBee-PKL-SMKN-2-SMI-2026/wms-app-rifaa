@@ -50,14 +50,10 @@ export const createProduct = catchAsync(async (req, res) => {
 });
 
 export const getAllProducts = catchAsync(async (req, res) => {
-  const {
-    page = 1,
-    limit = 10,
-    search,
-    sort = 'asc',
-    categoryId,
-    locationId,
-  } = req.query as unknown as GetAllProductQuery;
+  const query = req.query as unknown as GetAllProductQuery;
+  const page = Number(query.page) || 1;
+  const limit = Number(query.limit) || 10;
+  const { search, sort = 'asc', categoryId, locationId } = query;
 
   const where: Record<string, unknown> = {};
 
