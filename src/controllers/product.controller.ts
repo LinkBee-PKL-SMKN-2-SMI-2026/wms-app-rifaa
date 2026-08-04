@@ -125,6 +125,43 @@ export const getProductById = catchAsync(async (req, res) => {
   });
 });
 
+export const getProductStock = catchAsync(async (req, res) => {
+  const { id } = req.params as unknown as GetProductByIdParams;
+
+  const product = await prisma.products.findUnique({ where: { id } });
+
+  if (!product) {
+    throw new AppError(`Produk dengan ID ${id} tidak ditemukan`, 404);
+  }
+
+  let status: 'safe' | 'low' | 'out';
+  if (product.stock === 0) {
+    status = 'out';
+  } else if (product.stock < product.minimumStock) {
+    status = 'low';
+  } else {
+    status = 'safe';
+  }
+
+  logger.info(
+    { event: 'PRODUCT_STOCK_FETCHED', id, currentStock: product.stock, status },
+    `Info stok produk ${product.name} berhasil diambil`,
+  );
+
+  res.status(200).json({
+    success: true,
+    message: 'Info stok produk berhasil diambil',
+    data: {
+      productId: product.id,
+      name: product.name,
+      sku: product.sku,
+      currentStock: product.stock,
+      minimumStock: product.minimumStock,
+      status,
+    },
+  });
+});
+
 export const updateProduct = catchAsync(async (req, res) => {
   const { id } = req.params as unknown as UpdateProductParams;
   const { name, sku, description, minimumStock, isActive, categoryId, locationId } =
