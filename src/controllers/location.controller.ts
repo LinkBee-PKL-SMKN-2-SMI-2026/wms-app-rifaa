@@ -39,12 +39,10 @@ export const createLocation = catchAsync(async (req, res) => {
 });
 
 export const getAllLocations = catchAsync(async (req, res) => {
-  const {
-    page = 1,
-    limit = 10,
-    search,
-    sort = 'asc',
-  } = req.query as unknown as GetAllLocationQuery;
+  const query = req.query as unknown as GetAllLocationQuery;
+  const page = Number(query.page) || 1;
+  const limit = Number(query.limit) || 10;
+  const { search, sort = 'asc' } = query;
 
   const where: Record<string, unknown> = {};
 
