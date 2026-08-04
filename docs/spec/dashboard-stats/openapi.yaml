@@ -1,0 +1,281 @@
+openapi: 3.1.0
+info:
+  title: Dashboard API
+  version: 1.0.0
+  description: Dashboard module — aggregated stats and recent stock movements
+servers:
+  - url: http://localhost:3000/api
+    description: Local development
+
+security:
+  - BearerAuth: []
+
+paths:
+  /dashboard/stats:
+    get:
+      summary: Get dashboard statistics
+      description: Retrieve aggregated warehouse statistics for a period
+      tags:
+        - Dashboard
+      parameters:
+        - name: period
+          in: query
+          required: false
+          description: Aggregation period
+          schema:
+            type: string
+            enum:
+              - today
+              - week
+              - month
+            default: week
+      responses:
+        "200":
+          description: Dashboard statistics retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ApiResponse"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/DashboardStatsResponse"
+
+  /dashboard/recent-movements:
+    get:
+      summary: Get recent movements
+      description: Retrieve the latest stock movements
+      tags:
+        - Dashboard
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Page number (default 1)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Items per page (default 10, max 50)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Recent movements retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiPaginatedResponse"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          description: Response payload
+      required:
+        - success
+        - message
+
+    ApiPaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentMovement"
+        pagination:
+          $ref: "#/components/schemas/PaginationMeta"
+      required:
+        - success
+        - message
+        - data
+        - pagination
+
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+      required:
+        - success
+        - message
+
+    DashboardStatsResponse:
+      type: object
+      properties:
+        overview:
+          type: object
+          properties:
+            totalProducts:
+              type: integer
+            totalStock:
+              type: integer
+              description: Sum of all product stock
+            lowStockCount:
+              type: integer
+              description: Products with stock below minimumStock
+            outOfStockCount:
+              type: integer
+              description: Products with zero stock
+          required:
+            - totalProducts
+            - totalStock
+            - lowStockCount
+            - outOfStockCount
+        movements:
+          type: object
+          properties:
+            totalInbound:
+              type: integer
+            totalOutbound:
+              type: integer
+            netMovement:
+              type: integer
+              description: totalInbound minus totalOutbound
+          required:
+            - totalInbound
+            - totalOutbound
+            - netMovement
+        topProducts:
+          type: array
+          description: Top 5 products by movement quantity in the period
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              sku:
+                type: string
+              totalMovement:
+                type: integer
+            required:
+              - id
+              - name
+              - sku
+              - totalMovement
+        categoryDistribution:
+          type: array
+          items:
+            type: object
+            properties:
+              categoryName:
+                type: string
+              productCount:
+                type: integer
+              totalStock:
+                type: integer
+            required:
+              - categoryName
+              - productCount
+              - totalStock
+      required:
+        - overview
+        - movements
+        - topProducts
+        - categoryDistribution
+
+    RecentMovement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - INBOUND
+            - OUTBOUND
+        quantity:
+          type: integer
+        notes:
+          type: string
+          nullable: true
+        userId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        product:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            sku:
+              type: string
+          required:
+            - id
+            - name
+            - sku
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+          required:
+            - id
+            - name
+      required:
+        - id
+        - type
+        - quantity
+        - userId
+        - productId
+        - createdAt
+        - product
+        - user
