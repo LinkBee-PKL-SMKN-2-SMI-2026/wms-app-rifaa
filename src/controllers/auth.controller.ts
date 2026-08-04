@@ -5,6 +5,7 @@ import { catchAsync } from '../utils/catchAsync';
 import { logger } from '../utils/logger';
 import { AppError } from '../utils/AppError';
 import { generateAccessToken, generateRefreshToken } from '../utils/jwt';
+import type { AuthRequest, TokenPayload } from '../models/auth.model';
 import type { RegisterRequest, LoginRequest } from '../models/auth.dto';
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
@@ -82,4 +83,31 @@ export const login = catchAsync(async (req, res) => {
     message: 'Login berhasil',
     data: { user: safeUser, accessToken, refreshToken },
   });
+});
+
+export const getMe = catchAsync(async (req: AuthRequest, res) => {
+  const { userId } = req.user as TokenPayload;
+
+  const user = await prisma.users.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      isActive: true,
+      createdAt: true,
+    },
+  });
+
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+
+  logger.info(
+    { event: 'USER_GET_ME', userId },
+    `User ${userId} mengambil data diri`,
+  );
+
+  res.json({ success: true, message: 'Data user berhasil diambil', data: user });
 });
